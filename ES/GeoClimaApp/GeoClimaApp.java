@@ -1,19 +1,41 @@
 import java.io.IOException; // Importa la clase para manejar errores de red o entrada/salida (Imports the class to handle network or I/O errors)
-import java.net.URI; // Importa la clase para representar una dirección web o API (Imports the class to represent a web or API address)
-import java.net.http.HttpClient; // Importa el cliente para hacer peticiones HTTP desde Java (Imports the client to make HTTP requests from Java)
+import java.net.URI; // Importa la clase para representar direcciones web o API (Imports the class to represent web or API addresses)
+import java.net.URLEncoder; // Importa la clase para codificar textos en URLs de forma segura (Imports the class to safely encode text inside URLs)
+import java.net.http.HttpClient; // Importa el cliente HTTP estándar de Java para hacer peticiones (Imports Java's standard HTTP client to make requests)
 import java.net.http.HttpRequest; // Importa la clase para construir la petición HTTP (Imports the class to build the HTTP request)
 import java.net.http.HttpResponse; // Importa la clase para leer la respuesta del servidor (Imports the class to read the server response)
+import java.nio.charset.StandardCharsets; // Importa UTF-8 para codificar texto sin errores de caracteres (Imports UTF-8 to encode text without character issues)
+import java.util.Scanner; // Importa Scanner para leer lo que el usuario escribe por teclado (Imports Scanner to read user input from the keyboard)
 
 public class GeoClimaApp { // Declara la clase principal del programa, igual al nombre del archivo (Declares the main program class, matching the file name)
 
-    public static void main(String[] args) { // Punto de entrada donde empieza a ejecutarse el programa (Entry point where program execution starts)
-        String ciudad = "Katowice"; // Guarda el nombre de la ciudad consultada (Stores the queried city name)
-        double latitud = 50.2649; // Guarda la latitud geográfica en grados decimales (Stores geographic latitude in decimal degrees)
-        double longitud = 19.0238; // Guarda la longitud geográfica en grados decimales (Stores geographic longitude in decimal degrees)
+    public static void main(String[] args) { // Punto de entrada donde empieza el programa (Entry point where program execution starts)
+        Scanner teclado = new Scanner(System.in); // Crea un lector conectado a la entrada estándar (lo que escribes en consola) (Creates a reader connected to standard input, what you type in console)
 
-        String url = construirUrlClima(latitud, longitud); // Construye la URL completa de consulta a Open-Meteo (Builds the full Open-Meteo query URL)
-        String respuestaJson = obtenerDatosApi(url); // Descarga el texto JSON desde la API (Downloads the JSON text from the API)
+        System.out.print("Escribe el nombre de una ciudad: "); // Pide al usuario que escriba una ciudad sin saltar de línea (Prompts the user to enter a city without a newline)
+        String ciudad = teclado.nextLine().trim(); // Lee toda la línea escrita por el usuario y quita espacios sobrantes al inicio/final (Reads the full line typed by user and trims leading/trailing spaces)
 
+        if (ciudad.isEmpty()) { // Comprueba si el usuario presionó Enter sin escribir nada (Checks if the user pressed Enter without typing anything)
+            System.out.println("No escribiste ninguna ciudad."); // Avisa que el nombre de la ciudad está vacío (Warns that the city name is empty)
+            teclado.close(); // Cierra el Scanner antes de salir del método (Closes Scanner before exiting the method)
+            return; // Termina la ejecución de main aquí (Ends main execution here)
+        } // Cierra el condicional de ciudad vacía (Closes empty-city condition)
+
+        String urlGeo = construirUrlGeocoding(ciudad); // Arma la URL para buscar las coordenadas de la ciudad (Builds the URL to look up the city's coordinates)
+        String jsonGeo = obtenerDatosApi(urlGeo); // Descarga el JSON de geocodificación desde Open-Meteo (Downloads the geocoding JSON from Open-Meteo)
+
+        if (jsonGeo == null || !jsonGeo.contains("\"latitude\":") || !jsonGeo.contains("\"longitude\":")) { // Verifica si se obtuvieron coordenadas válidas (Checks if valid coordinates were obtained)
+            System.out.println("No se encontraron coordenadas para la ciudad: " + ciudad); // Informa que no pudo ubicar la ciudad (Reports that the city could not be located)
+            teclado.close(); // Cierra el Scanner antes de terminar (Closes Scanner before finishing)
+            return; // Termina la ejecución de main aquí (Ends main execution here)
+        } // Cierra la validación de coordenadas (Closes coordinate validation)
+
+        double latitud = extraerNumeroDespuesDe(jsonGeo, "\"latitude\":"); // Extrae la latitud encontrada para la ciudad (Extracts the latitude found for the city)
+        double longitud = extraerNumeroDespuesDe(jsonGeo, "\"longitude\":"); // Extrae la longitud encontrada para la ciudad (Extracts the longitude found for the city)
+
+        String urlClima = construirUrlClima(latitud, longitud); // Construye la URL del clima usando las coordenadas encontradas (Builds the weather URL using the found coordinates)
+        String respuestaJson = obtenerDatosApi(urlClima); // Descarga los datos del clima desde Open-Meteo (Downloads weather data from Open-Meteo)
+        
         if (respuestaJson != null) { // Comprueba que la descarga devolvió contenido válido (Checks that the download returned valid content)
             int inicioBloqueActual = respuestaJson.indexOf("\"current\":"); // Busca dónde empieza el bloque de datos actuales en el JSON (Finds where the current weather block starts in JSON)
             String jsonActual = (inicioBloqueActual != -1) ? respuestaJson.substring(inicioBloqueActual) : respuestaJson; // Recorta el JSON desde "current": para evitar otras secciones (Slices JSON from "current": to avoid other sections)
