@@ -13,14 +13,14 @@ import java.util.Scanner; // Importa Scanner para leer lo que el usuario escribe
 
 public class GeoClimaApp { // Declara la clase principal del programa, con el mismo nombre que el archivo (Declares the main program class, matching the file name)
 
-    private static final String ARCHIVO_HISTORIAL = "historial_clima.txt"; // Guarda el nombre del archivo donde se guardarán todas las consultas (Stores the file name where all queries will be saved)
+    private static final String ARCHIVO_HISTORIAL = "historial_clima.txt"; // Guarda el nombre del archivo donde se guardarán las consultas (Stores the file name where queries will be saved)
 
     public static void main(String[] args) { // Punto de entrada donde empieza a ejecutarse el programa (Entry point where program execution starts)
         Scanner teclado = new Scanner(System.in); // Crea un único Scanner conectado al teclado de la consola (Creates a single Scanner connected to console keyboard input)
 
         while (true) { // Inicia un bucle que se repite hasta que escribas "salir" (Starts a loop that repeats until you type "salir")
-            System.out.print("\nEscribe el nombre de una ciudad (o 'salir' para terminar): "); // Pide el nombre de la ciudad o "salir" (Prompts for a city name or "salir")
-            String ciudad = teclado.nextLine().trim(); // Lee la línea escrita y elimina espacios sobrantes al principio y final (Reads the typed line and trims leading/trailing spaces)
+            System.out.print("\nEscribe el nombre de una ciudad (o 'salir' para terminar): "); // Pide el nombre de una ciudad o "salir" (Prompts for a city name or "salir")
+            String ciudad = teclado.nextLine().trim(); // Lee la línea escrita y elimina espacios sobrantes al inicio y final (Reads the typed line and trims leading/trailing spaces)
 
             if (ciudad.equalsIgnoreCase("salir")) { // Comprueba si escribiste "salir" sin importar mayúsculas/minúsculas (Checks if you typed "salir" ignoring case)
                 System.out.println("¡Hasta luego! Revisa '" + ARCHIVO_HISTORIAL + "' para ver tu historial."); // Avisa que termina y recuerda dónde quedó el historial (Says goodbye and reminds where the history file is)
@@ -32,7 +32,7 @@ public class GeoClimaApp { // Declara la clase principal del programa, con el mi
                 continue; // Vuelve al inicio del bucle sin hacer peticiones (Jumps back to the start of the loop without making requests)
             } // Cierra el condicional de entrada vacía (Closes the empty-input condition)
 
-            String urlGeo = construirUrlGeocoding(ciudad); // Arma la URL para buscar las coordenadas de la ciudad (Builds the URL to look up the city's coordinates)
+            String urlGeo = construirUrlGeocoding(ciudad); // Arma la URL para buscar información geográfica de la ciudad (Builds the URL to search geographic info for the city)
             String jsonGeo = obtenerDatosApi(urlGeo); // Descarga el JSON de geocodificación desde Open-Meteo (Downloads the geocoding JSON from Open-Meteo)
 
             if (jsonGeo == null || !jsonGeo.contains("\"latitude\":") || !jsonGeo.contains("\"longitude\":")) { // Verifica si se obtuvieron coordenadas válidas (Checks if valid coordinates were obtained)
@@ -54,8 +54,8 @@ public class GeoClimaApp { // Declara la clase principal del programa, con el mi
 
                 double temperatura = extraerNumeroDespuesDe(jsonActual, "\"temperature_2m\":"); // Extrae la temperatura actual en °C (Extracts current temperature in °C)
                 double viento = extraerNumeroDespuesDe(jsonActual, "\"wind_speed_10m\":"); // Extrae la velocidad del viento actual en km/h (Extracts current wind speed in km/h)
-                imprimirReporte(ciudad, latitud, longitud, temperatura, viento); // Imprime el reporte en consola (Prints the report to the console)
-                guardarEnHistorial(ciudad, latitud, longitud, temperatura, viento); // Guarda la consulta en historial_clima.txt (Saves the query to historial_clima.txt)
+                imprimirReporte(ciudad, pais, zonaHoraria, latitud, longitud, temperatura, viento); // Imprime el reporte completo en consola (Prints the full report to the console)
+                guardarEnHistorial(ciudad, pais, zonaHoraria, latitud, longitud, temperatura, viento); // Guarda la consulta completa en historial_clima.txt (Saves the full query to historial_clima.txt)
             } else { // Se ejecuta si falló la consulta del clima (Runs if the weather query failed)
                 System.out.println("No se pudo obtener el clima en este momento."); // Muestra mensaje de error de clima (Prints weather error message)
             } // Cierra el condicional del clima (Closes weather condition)
@@ -64,31 +64,41 @@ public class GeoClimaApp { // Declara la clase principal del programa, con el mi
         teclado.close(); // Cierra el Scanner al terminar el programa (Closes Scanner when the program finishes)
     } // Cierra el método main (Closes the main method)
 
-    public static String extraerTextoDespuesDe(String textoJson, String clave) {
-        int indiceClave = textoJson.indexOf(clave);
-        if (indiceClave == -1) {
-            return "No disponsible";
-        }
-        int primeraComilla = textoJson.indexOf('"', indiceClave + clave.length());
-    }
+    public static String extraerTextoDespuesDe(String textoJson, String clave) { // Busca una clave y extrae el texto que está entre comillas justo después (Finds a key and extracts the quoted text right after it)
+        int indiceClave = textoJson.indexOf(clave); // Busca en qué posición aparece la clave (Finds the index where the key appears)
+        if (indiceClave == -1) { // Si no encuentra la clave en el JSON (If the key is not found in the JSON)
+            return "No disponible"; // Devuelve un texto por defecto si falta el dato (Returns a fallback label if data is missing)
+        } // Cierra el if de clave ausente (Closes missing-key if block)
+        int primeraComilla = textoJson.indexOf('"', indiceClave + clave.length()); // Busca la comilla que abre el valor de texto después de la clave (Finds opening quote of the text value after the key)
+        if (primeraComilla == -1) { // Si no hay comilla de apertura (If no opening quote is found)
+            return "No disponible"; // Devuelve un texto por defecto por seguridad (Returns fallback label safely)
+        } // Cierra el if de comilla inicial (Closes opening-quote if block)
+        int segundaComilla = textoJson.indexOf('"', primeraComilla + 1); // Busca la comilla que cierra el valor de texto (Finds closing quote of the text value)
+        if (segundaComilla == -1) { // Si no hay comilla de cierre (If no closing quote is found)
+            return "No disponible"; // Devuelve un texto por defecto por seguridad (Returns fallback label safely)
+        } // Cierra el if de comilla final (Closes closing-quote if block)
+        return textoJson.substring(primeraComilla + 1, segundaComilla); // Devuelve solo el texto limpio dentro de ambas comillas (Returns only the clean text between both quotes)
+    } // Cierra extraerTextoDespuesDe (Closes extraerTextoDespuesDe)
 
-    public static void guardarEnHistorial(String ciudad, double lat, double lon, double temp, double viento) { // Guarda una línea con los datos de la consulta en el archivo .txt (Appends a line with the query data to the .txt file)
+    public static void guardarEnHistorial(String ciudad, String pais, String zonaHoraria, double lat, double lon, double temp, double viento) { // Guarda una línea completa con los datos de la consulta en el archivo .txt (Appends a full line with query data to the .txt file)
         String fechaHora = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); // Obtiene fecha y hora actual formateada como AAAA-MM-DD HH:MM:SS (Gets current date and time formatted as YYYY-MM-DD HH:MM:SS)
         String linea = fechaHora // Empieza la línea del historial con la fecha y hora (Starts the log line with date and time)
                 + " | Ciudad: " + ciudad // Añade el nombre de la ciudad (Appends the city name)
+                + " | País: " + pais // Añade el país de la ciudad (Appends the city's country)
+                + " | Zona horaria: " + zonaHoraria // Añade la zona horaria (Appends the time zone)
                 + " | Coords: (" + lat + ", " + lon + ")" // Añade las coordenadas entre paréntesis (Appends coordinates in parentheses)
                 + " | Temp: " + temp + " °C" // Añade la temperatura en grados Celsius (Appends temperature in degrees Celsius)
                 + " | Viento: " + viento + " km/h"; // Añade la velocidad del viento en km/h (Appends wind speed in km/h)
 
         try (BufferedWriter escritor = new BufferedWriter(new FileWriter(ARCHIVO_HISTORIAL, true))) { // Abre el archivo en modo agregar (true) y lo cierra solo al salir del bloque (Opens file in append mode (true) and auto-closes at block end)
             escritor.write(linea); // Escribe la línea completa dentro del archivo (Writes the full line into the file)
-            escritor.newLine(); // Añade un salto de línea para que la próxima consulta quede abajo (Adds a newline so the next query goes on a new line)
-        } catch (IOException e) { // Captura errores si el disco está lleno, sin permisos o bloqueado (Catches errors if disk is full, permission denied, or locked)
+            escritor.newLine(); // Añade un salto de línea para la siguiente consulta (Adds a newline for the next query)
+        } catch (IOException e) { // Captura errores si no se puede escribir en el archivo (Catches errors if writing to the file fails)
             System.out.println("No se pudo guardar en el historial: " + e.getMessage()); // Muestra un mensaje de aviso sin detener el programa (Prints a warning message without stopping the program)
         } // Cierra el bloque try-with-resources y catch (Closes try-with-resources and catch block)
     } // Cierra guardarEnHistorial (Closes guardarEnHistorial)
 
-    public static String construirUrlGeocoding(String ciudad) { // Construye la URL para buscar coordenadas a partir del nombre de la ciudad (Builds the URL to search coordinates from the city name)
+    public static String construirUrlGeocoding(String ciudad) { // Construye la URL para buscar coordenadas, país y zona horaria (Builds the URL to search coordinates, country, and time zone)
         String ciudadCodificada = URLEncoder.encode(ciudad, StandardCharsets.UTF_8); // Codifica caracteres especiales o espacios para la URL (Encodes special characters or spaces for the URL)
         return "https://geocoding-api.open-meteo.com/v1/search?name=" // URL base de geocodificación de Open-Meteo (Base geocoding URL of Open-Meteo)
                 + ciudadCodificada // Agrega la ciudad ya codificada (Appends the encoded city)
@@ -127,7 +137,7 @@ public class GeoClimaApp { // Declara la clase principal del programa, con el mi
     public static double extraerNumeroDespuesDe(String textoJson, String clave) { // Busca una clave en el JSON y extrae el número que sigue (Finds a key in JSON and extracts the number after it)
         int indiceClave = textoJson.indexOf(clave); // Busca la posición donde aparece la clave (Finds the index where the key appears)
         if (indiceClave == -1) { // Si no encuentra la clave en el texto (If the key is not found in the text)
-            return 0.0; // Devuelve 0.0 como valor por defecto seguro (Returns 0.0 as a safe default value)
+            return 0.0; // Devuelve 0.0 como valor seguro por defecto (Returns 0.0 as a safe default value)
         } // Cierra el if de clave ausente (Closes missing-key if block)
         int inicioBusqueda = indiceClave + clave.length(); // Calcula dónde empieza el texto justo después de la clave (Calculates where text starts right after the key)
         StringBuilder numeroTexto = new StringBuilder(); // Acumula los caracteres que forman el número (Accumulates characters that form the number)
@@ -145,9 +155,11 @@ public class GeoClimaApp { // Declara la clase principal del programa, con el mi
         return Double.parseDouble(numeroTexto.toString()); // Convierte el texto numérico en un double (Converts numeric text into a double)
     } // Cierra extraerNumeroDespuesDe (Closes extraerNumeroDespuesDe)
 
-    public static void imprimirReporte(String ciudad, double lat, double lon, double temp, double viento) { // Imprime el reporte del clima en consola (Prints the weather report to the console)
+    public static void imprimirReporte(String ciudad, String pais, String zonaHoraria, double lat, double lon, double temp, double viento) { // Imprime el reporte completo en consola (Prints the full report to the console)
         System.out.println("=== REPORTE GEO-CLIMA ==="); // Muestra título del reporte (Prints report title)
         System.out.println("Ciudad: " + ciudad); // Muestra el nombre de la ciudad (Prints city name)
+        System.out.println("País: " + pais); // Muestra el país de la ciudad (Prints city country)
+        System.out.println("Zona horaria: " + zonaHoraria); // Muestra la zona horaria de la ciudad (Prints city time zone)
         System.out.println("Coordenadas: " + lat + ", " + lon); // Muestra latitud y longitud (Prints latitude and longitude)
         System.out.println("Temperatura actual: " + temp + " °C"); // Muestra temperatura en °C (Prints temperature in °C)
         System.out.println("Viento actual: " + viento + " km/h"); // Muestra velocidad del viento en km/h (Prints wind speed in km/h)
