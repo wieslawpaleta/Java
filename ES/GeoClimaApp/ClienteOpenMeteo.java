@@ -1,42 +1,83 @@
-import java.io.IOException;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException; // Importa IOException para manejar errores de conexión o red (Imports IOException to handle connection or network errors)
+import java.net.URI; // Importa URI para representar direcciones web de las APIs (Imports URI to represent API web addresses)
+import java.net.URLEncoder; // Importa URLEncoder para codificar nombres de ciudades en la URL (Imports URLEncoder to encode city names in the URL)
+import java.net.http.HttpClient; // Importa HttpClient para enviar peticiones HTTP desde Java (Imports HttpClient to send HTTP requests from Java)
+import java.net.http.HttpRequest; // Importa HttpRequest para construir peticiones HTTP (Imports HttpRequest to build HTTP requests)
+import java.net.http.HttpResponse; // Importa HttpResponse para leer respuestas del servidor (Imports HttpResponse to read server responses)
+import java.nio.charset.StandardCharsets; // Importa UTF-8 para codificar texto sin errores (Imports UTF-8 to encode text without errors)
 
-public class ClienteOpenMeteo {
-    
-    public String construirUrlGeocoding(String ciudad) {
-        String ciudadCodificada = URLEncoder.encode(ciudad, StandardCharsets.UTF_8);
-        return "https://geocoding-api.open-meteo.com/v1/search?name="
-            + ciudadCodificada
-            + "&count=1&language=es&format=json";
-    }
+public class ClienteOpenMeteo { // Clase encargada de consultar las APIs de Open-Meteo y extraer datos del JSON (Class responsible for querying Open-Meteo APIs and extracting JSON data)
 
-    public String construirUrlClima(double latitud, double longitud) {
-        return "https://api.open-meteo.com/v1/forecast?latitude="
-            + latitud
-            + "&longitude="
-            + longitud
-            + "&current=temperature_2m,wind_speed_10m";
-    }
+    public String construirUrlGeocoding(String ciudad) { // Construye la URL para buscar ubicación y coordenadas de una ciudad (Builds the URL to look up a city's location and coordinates)
+        String ciudadCodificada = URLEncoder.encode(ciudad, StandardCharsets.UTF_8); // Codifica espacios o caracteres especiales para que viajen bien en la URL (Encodes spaces or special characters for safe URL transport)
+        return "https://geocoding-api.open-meteo.com/v1/search?name=" // URL base de la API de geocodificación de Open-Meteo (Base URL of Open-Meteo's geocoding API)
+                + ciudadCodificada // Añade el nombre de la ciudad ya codificado (Appends the encoded city name)
+                + "&count=1&language=es&format=json"; // Pide 1 resultado en español y formato JSON (Requests 1 result in Spanish and JSON format)
+    } // Cierra construirUrlGeocoding (Closes construirUrlGeocoding)
 
-    public String obtenerDatosApi(String url) {
-        HttpClient cliente = HttpClient.newHttpClient();
-        HttpRequest peticion = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .GET()
-            .build();
+    public String construirUrlClima(double latitud, double longitud) { // Construye la URL del clima usando latitud y longitud (Builds the weather URL using latitude and longitude)
+        return "https://api.open-meteo.com/v1/forecast?latitude=" // URL base de pronóstico de Open-Meteo (Base forecast URL of Open-Meteo)
+                + latitud // Agrega la latitud en formato numérico (Appends numeric latitude)
+                + "&longitude=" // Agrega el parámetro longitude (Appends longitude parameter)
+                + longitud // Agrega la longitud en formato numérico (Appends numeric longitude)
+                + "&current=temperature_2m,wind_speed_10m"; // Pide temperatura y viento actuales (Requests current temperature and wind speed)
+    } // Cierra construirUrlClima (Closes construirUrlClima)
 
-        try {
-            HttpResponse<String> respuesta = cliente.send(peticion, HttpResponse.BodyHandlers.ofString());
-            if (respuesta.statusCode() == 200) {
-                return respuesta.body();
-            } else {
-                
-            }
-        }
-    }
-}
+    public String obtenerDatosApi(String url) { // Envía una petición HTTP GET y devuelve el cuerpo de respuesta (Sends an HTTP GET request and returns the response body)
+        HttpClient cliente = HttpClient.newHttpClient(); // Crea un cliente HTTP estándar de Java (Creates a standard Java HTTP client)
+        HttpRequest peticion = HttpRequest.newBuilder() // Comienza a construir la petición HTTP (Starts building the HTTP request)
+                .uri(URI.create(url)) // Asigna la dirección URI creada desde la URL (Sets the URI address created from the URL)
+                .GET() // Indica que queremos leer datos mediante GET (Indicates we want to read data using GET)
+                .build(); // Finaliza y crea el objeto HttpRequest (Finalizes and creates the HttpRequest object)
+
+        try { // Intenta hacer la llamada de red manejando posibles fallos (Attempts the network call while handling possible failures)
+            HttpResponse<String> respuesta = cliente.send(peticion, HttpResponse.BodyHandlers.ofString()); // Envía la petición y guarda la respuesta como String (Sends request and stores response as String)
+            if (respuesta.statusCode() == 200) { // Revisa si el servidor respondió con código 200 OK (Checks if server responded with status 200 OK)
+                return respuesta.body(); // Devuelve el texto JSON recibido (Returns the received JSON text)
+            } else { // Si el código HTTP no fue 200 (If HTTP status code was not 200)
+                System.out.println("Error HTTP: " + respuesta.statusCode()); // Imprime el código de error HTTP (Prints the HTTP error code)
+                return null; // Devuelve null porque la petición no fue exitosa (Returns null because request was not successful)
+            } // Cierra el if/else del código HTTP (Closes HTTP status if/else)
+        } catch (IOException | InterruptedException e) { // Captura errores de red o interrupciones del hilo (Catches network errors or thread interruptions)
+            System.out.println("Error de conexión: " + e.getMessage()); // Muestra el mensaje técnico del error (Prints technical error message)
+            return null; // Devuelve null indicando que falló la llamada (Returns null indicating the call failed)
+        } // Cierra el bloque catch (Closes catch block)
+    } // Cierra obtenerDatosApi (Closes obtenerDatosApi)
+
+    public String extraerTextoDespuesDe(String textoJson, String clave) { // Busca una clave y lee el texto entre comillas justo después (Finds a key and reads quoted text right after it)
+        int indiceClave = textoJson.indexOf(clave); // Busca en qué posición aparece la clave (Finds where the key appears)
+        if (indiceClave == -1) { // Si no existe la clave en el texto (If the key does not exist in the text)
+            return "No disponible"; // Devuelve un texto por defecto seguro (Returns a safe default text)
+        } // Cierra el if de clave no encontrada (Closes missing-key if block)
+        int primeraComilla = textoJson.indexOf('"', indiceClave + clave.length()); // Busca la comilla que abre el valor de texto (Finds opening quote of the text value)
+        if (primeraComilla == -1) { // Si no encuentra comilla inicial (If no opening quote is found)
+            return "No disponible"; // Devuelve texto por defecto (Returns default text)
+        } // Cierra el if de comilla inicial (Closes opening-quote if block)
+        int segundaComilla = textoJson.indexOf('"', primeraComilla + 1); // Busca la comilla que cierra el valor de texto (Finds closing quote of the text value)
+        if (segundaComilla == -1) { // Si no encuentra comilla final (If no closing quote is found)
+            return "No disponible"; // Devuelve texto por defecto (Returns default text)
+        } // Cierra el if de comilla final (Closes closing-quote if block)
+        return textoJson.substring(primeraComilla + 1, segundaComilla); // Devuelve solo el texto limpio entre ambas comillas (Returns only clean text between both quotes)
+    } // Cierra extraerTextoDespuesDe (Closes extraerTextoDespuesDe)
+
+    public double extraerNumeroDespuesDe(String textoJson, String clave) { // Busca una clave y extrae el número que sigue (Finds a key and extracts the number after it)
+        int indiceClave = textoJson.indexOf(clave); // Busca la posición donde aparece la clave (Finds the index where the key appears)
+        if (indiceClave == -1) { // Si no encuentra la clave (If the key is not found)
+            return 0.0; // Devuelve 0.0 por seguridad (Returns 0.0 safely)
+        } // Cierra el if de clave no encontrada (Closes missing-key if block)
+        int inicioBusqueda = indiceClave + clave.length(); // Calcula la posición justo después de la clave (Calculates position right after the key)
+        StringBuilder numeroTexto = new StringBuilder(); // Acumula los caracteres que forman el número (Accumulates characters forming the number)
+        for (int i = inicioBusqueda; i < textoJson.length(); i++) { // Recorre el texto hacia adelante desde la clave (Loops forward through text from the key)
+            char c = textoJson.charAt(i); // Obtiene el carácter en la posición i (Gets character at index i)
+            if (Character.isDigit(c) || c == '.' || c == '-') { // Acepta dígitos, punto decimal o signo negativo (Accepts digits, decimal point, or minus sign)
+                numeroTexto.append(c); // Añade el carácter válido al número (Appends valid character to number)
+            } else if (numeroTexto.length() > 0) { // Si ya empezó el número y llega otro carácter, termina (If number already started and another char arrives, stop)
+                break; // Sale del bucle al terminar el número (Exits loop once number ends)
+            } // Cierra el condicional de caracteres (Closes character condition)
+        } // Cierra el bucle for (Closes for loop)
+        if (numeroTexto.length() == 0) { // Si no se leyó ningún carácter numérico (If no numeric characters were read)
+            return 0.0; // Devuelve 0.0 para evitar errores de parseo (Returns 0.0 to avoid parse errors)
+        } // Cierra el if de número vacío (Closes empty-number if block)
+        return Double.parseDouble(numeroTexto.toString()); // Convierte el texto numérico en double (Converts numeric text into double)
+    } // Cierra extraerNumeroDespuesDe (Closes extraerNumeroDespuesDe)
+} // Cierra la clase ClienteOpenMeteo (Closes ClienteOpenMeteo class)
