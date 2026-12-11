@@ -1,0 +1,32 @@
+import java.io.BufferedWriter; // Importa BufferedWriter para escribir texto de forma eficiente en archivos (Imports BufferedWriter to write text to files efficiently)
+import java.io.FileWriter; // Importa FileWriter para abrir archivos de texto y escribir en ellos (Imports FileWriter to open text files and write to them)
+import java.io.IOException; // Importa IOException para manejar fallos al escribir en disco (Imports IOException to handle failures when writing to disk)
+import java.time.LocalDateTime; // Importa LocalDateTime para obtener fecha y hora actual (Imports LocalDateTime to get current date and time)
+import java.time.format.DateTimeFormatter; // Importa DateTimeFormatter para dar formato a fecha y hora (Imports DateTimeFormatter to format date and time)
+
+public class HistorialClima { // Clase encargada de guardar el historial de consultas en un archivo de texto (Class responsible for saving query history to a text file)
+
+    private final String nombreArchivo; // Guarda el nombre del archivo donde se escribirá el historial (Stores the file name where history will be written)
+
+    public HistorialClima(String nombreArchivo) { // Constructor: recibe el nombre del archivo al crear el objeto HistorialClima (Constructor: receives file name when creating HistorialClima object)
+        this.nombreArchivo = nombreArchivo; // Guarda el nombre recibido en el atributo de la instancia (Stores received name in the instance field)
+    } // Cierra el constructor HistorialClima (Closes HistorialClima constructor)
+
+    public void guardarConsulta(String ciudad, String pais, String zonaHoraria, double lat, double lon, double temp, double viento) { // Escribe una línea con los datos de una consulta en el archivo (Writes a line with query data into the file)
+        String fechaHora = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")); // Genera fecha y hora actual con formato legible (Generates current date and time in readable format)
+        String linea = fechaHora // Empieza la línea con la fecha y hora de la consulta (Starts the line with the query date and time)
+                + " | Ciudad: " + ciudad // Agrega la ciudad consultada (Appends the queried city)
+                + " | País: " + pais // Agrega el país de la ciudad (Appends the city's country)
+                + " | Zona horaria: " + zonaHoraria // Agrega la zona horaria (Appends the time zone)
+                + " | Coords: (" + lat + ", " + lon + ")" // Agrega las coordenadas (Appends coordinates)
+                + " | Temp: " + temp + " °C" // Agrega la temperatura actual (Appends current temperature)
+                + " | Viento: " + viento + " km/h"; // Agrega la velocidad del viento actual (Appends current wind speed)
+
+        try (BufferedWriter escritor = new BufferedWriter(new FileWriter(nombreArchivo, true))) { // Abre el archivo en modo agregar (true) y lo cierra automáticamente al terminar (Opens file in append mode (true) and auto-closes when done)
+            escritor.write(linea); // Escribe la línea completa en el archivo (Writes the full line to the file)
+            escritor.newLine(); // Añade un salto de línea para separar consultas (Adds a newline to separate queries)
+        } catch (IOException e) { // Captura errores si no se puede escribir en el archivo (Catches errors if writing to the file fails)
+            System.out.println("No se pudo guardar en el historial: " + e.getMessage()); // Muestra el error sin detener la aplicación (Prints error without stopping the application)
+        } // Cierra try-with-resources y catch (Closes try-with-resources and catch)
+    } // Cierra guardarConsulta (Closes guardarConsulta)
+} // Cierra la clase HistorialClima (Closes HistorialClima class)
