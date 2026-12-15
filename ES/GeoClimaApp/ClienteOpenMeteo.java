@@ -8,6 +8,14 @@ import java.nio.charset.StandardCharsets; // Importa UTF-8 para codificar texto 
 
 public class ClienteOpenMeteo { // Clase encargada de consultar las APIs de Open-Meteo y extraer datos del JSON (Class responsible for querying Open-Meteo APIs and extracting JSON data)
 
+    public DatosClima consultarClimaPorCiudad(String ciudad) { // Coordina geocodificación y clima para devolver un DatosClima (Coordinates geocoding and weather to return a DatosClima object)
+        String urlGeo = construirUrlGeocoding(ciudad); // Construye la URL para buscar ubicación de la ciudad (Builds URL to search city location)
+        String jsonGeo = obtenerDatosApi(urlGeo); // Descarga el JSON de geocodificación desde Open-Meteo (Downloads geocoding JSON from Open-Meteo)
+
+        if (jsonGeo == null || !jsonGeo.contains("\"latitude\":") || !jsonGeo.contains("\"longitude\":")) { // Verifica si el JSON tiene coordenadas válidas (Checks if JSON has valid coordinates)
+            return null; // Devuelve null si no se pudo ubicar la ciudad (Returns null if the city could not be located)
+        } // Cierra la validación de coordenadas (Closes coordinate validation)
+
     public String construirUrlGeocoding(String ciudad) { // Construye la URL para buscar ubicación y coordenadas de una ciudad (Builds the URL to look up a city's location and coordinates)
         String ciudadCodificada = URLEncoder.encode(ciudad, StandardCharsets.UTF_8); // Codifica espacios o caracteres especiales para que viajen bien en la URL (Encodes spaces or special characters for safe URL transport)
         return "https://geocoding-api.open-meteo.com/v1/search?name=" // URL base de la API de geocodificación de Open-Meteo (Base URL of Open-Meteo's geocoding API)

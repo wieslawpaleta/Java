@@ -1,7 +1,56 @@
-public class DatosClima {
-    
-    private final String ciudad;
-    private final String pais;
-    private final String zonaHoraria;
-    
-}
+public class DatosClima { // Clase modelo que agrupa todos los datos de una consulta geográfica y climática (Model class grouping all data from a geographic and weather query)
+
+    private final String ciudad; // Nombre de la ciudad consultada (Queried city name)
+    private final String pais; // País donde se ubica la ciudad (Country where the city is located)
+    private final String zonaHoraria; // Zona horaria de la ciudad, por ejemplo Europe/Warsaw (City time zone, e.g. Europe/Warsaw)
+    private final double latitud; // Latitud geográfica en grados decimales (Geographic latitude in decimal degrees)
+    private final double longitud; // Longitud geográfica en grados decimales (Geographic longitude in decimal degrees)
+    private final double temperatura; // Temperatura actual en grados Celsius (Current temperature in degrees Celsius)
+    private final double viento; // Velocidad del viento actual en kilómetros por hora (Current wind speed in km/h)
+
+    public DatosClima( // Constructor que inicializa todos los datos del objeto DatosClima (Constructor that initializes all fields of the DatosClima object)
+            String ciudad, // Recibe el nombre de la ciudad (Receives the city name)
+            String pais, // Recibe el nombre del país (Receives the country name)
+            String zonaHoraria, // Recibe la zona horaria (Receives the time zone)
+            double latitud, // Recibe la latitud (Receives the latitude)
+            double longitud, // Recibe la longitud (Receives the longitude)
+            double temperatura, // Recibe la temperatura actual (Receives the current temperature)
+            double viento // Recibe la velocidad del viento actual (Receives the current wind speed)
+    ) { // Abre el cuerpo del constructor (Opens constructor body)
+        this.ciudad = ciudad; // Guarda el parámetro ciudad en el atributo de este objeto (Stores ciudad parameter into this object's field)
+        this.pais = pais; // Guarda el parámetro pais en el atributo de este objeto (Stores pais parameter into this object's field)
+        this.zonaHoraria = zonaHoraria; // Guarda el parámetro zonaHoraria en el atributo de este objeto (Stores zonaHoraria parameter into this object's field)
+        this.latitud = latitud; // Guarda el parámetro latitud en el atributo de este objeto (Stores latitud parameter into this object's field)
+        this.longitud = longitud; // Guarda el parámetro longitud en el atributo de este objeto (Stores longitud parameter into this object's field)
+        this.temperatura = temperatura; // Guarda el parámetro temperatura en el atributo de este objeto (Stores temperatura parameter into this object's field)
+        this.viento = viento; // Guarda el parámetro viento en el atributo de este objeto (Stores viento parameter into this object's field)
+    } // Cierra el constructor DatosClima (Closes DatosClima constructor)
+
+    public String getCiudad() { // Devuelve el nombre de la ciudad (Returns the city name)
+        return ciudad; // Retorna el valor guardado en ciudad (Returns the stored ciudad value)
+    } // Cierra getCiudad (Closes getCiudad)
+
+    public String getPais() { // Devuelve el nombre del país (Returns the country name)
+        return pais; // Retorna el valor guardado en pais (Returns the stored pais value)
+    } // Cierra getPais (Closes getPais)
+
+    public String getZonaHoraria() { // Devuelve la zona horaria (Returns the time zone)
+        return zonaHoraria; // Retorna el valor guardado en zonaHoraria (Returns the stored zonaHoraria value)
+    } // Cierra getZonaHoraria (Closes getZonaHoraria)
+
+    public double getLatitud() { // Devuelve la latitud geográfica (Returns the geographic latitude)
+        return latitud; // Retorna el valor guardado en latitud (Returns the stored latitud value)
+    } // Cierra getLatitud (Closes getLatitud)
+
+    public double getLongitud() { // Devuelve la longitud geográfica (Returns the geographic longitude)
+        return longitud; // Retorna el valor guardado en longitud (Returns the stored longitud value)
+    } // Cierra getLongitud (Closes getLongitud)
+
+    public double getTemperatura() { // Devuelve la temperatura actual en °C (Returns current temperature in °C)
+        return temperatura; // Retorna el valor guardado en temperatura (Returns the stored temperatura value)
+    } // Cierra getTemperatura (Closes getTemperatura)
+
+    public double getViento() { // Devuelve la velocidad del viento en km/h (Returns current wind speed in km/h)
+        return viento; // Retorna el valor guardado en viento (Returns the stored viento value)
+    } // Cierra getViento (Closes getViento)
+} // Cierra la clase DatosClima (Closes DatosClima class)
