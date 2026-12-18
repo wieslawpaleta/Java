@@ -33,6 +33,17 @@ public class ClienteOpenMeteo { // Clase encargada de consultar Open-Meteo y con
 
         double temperatura = extraerNumeroDespuesDe(jsonActual, "\"temperature_2m\":"); // Extrae la temperatura actual en °C (Extracts current temperature in °C)
         double viento = extraerNumeroDespuesDe(jsonActual, "\"wind_speed_10m\":"); // Extrae la velocidad del viento actual en km/h (Extracts current wind speed in km/h)
+        String pais = extraerTextoDespuesDe(jsonGeo, "\"country\":");
+        String zonaHoraria = extraerTextoDespuesDe(jsonGeo, "\"timezone\":");
+
+        String urlClima = construirUrlClima(latitud, longitud);
+        String respuestaJson = obtenerDatosApi(urlClima);
+
+        if (respuestaJson == null) {
+            return null;
+        }
+
+        int inicioBloqueActual = respuestaJson.indexOf("\"current\":");
 
         return new DatosClima(ciudad, pais, zonaHoraria, latitud, longitud, temperatura, viento); // Crea y devuelve el objeto DatosClima completo (Creates and returns the complete DatosClima object)
     } // Cierra consultarClimaPorCiudad (Closes consultarClimaPorCiudad)
