@@ -6,14 +6,14 @@ import java.net.http.HttpRequest; // Importa HttpRequest para construir peticion
 import java.net.http.HttpResponse; // Importa HttpResponse para leer respuestas del servidor (Imports HttpResponse to read server responses)
 import java.nio.charset.StandardCharsets; // Importa UTF-8 para codificar texto sin perder caracteres (Imports UTF-8 to encode text without losing characters)
 
-public class ClienteOpenMeteo { // Clase encargada de consultar Open-Meteo y construir objetos DatosClima (Class responsible for querying Open-Meteo and building DatosClima objects)
+public class ClienteOpenMeteo { // Clase encargada de consultar Open-Meteo y crear objetos DatosClima (Class responsible for querying Open-Meteo and creating DatosClima objects)
 
-    public DatosClima consultarClimaPorCiudad(String ciudad) { // Coordina geocodificación y clima para devolver un DatosClima (Coordinates geocoding and weather to return a DatosClima object)
-        String urlGeo = construirUrlGeocoding(ciudad); // Construye la URL para buscar ubicación de la ciudad (Builds URL to search city location)
+    public DatosClima consultarClimaPorCiudad(String ciudad) { // Busca ubicación y clima actual y devuelve un DatosClima (Finds location and current weather and returns a DatosClima object)
+        String urlGeo = construirUrlGeocoding(ciudad); // Arma la URL para buscar coordenadas, país y zona horaria (Builds URL to search coordinates, country, and time zone)
         String jsonGeo = obtenerDatosApi(urlGeo); // Descarga el JSON de geocodificación desde Open-Meteo (Downloads geocoding JSON from Open-Meteo)
 
-        if (jsonGeo == null || !jsonGeo.contains("\"latitude\":") || !jsonGeo.contains("\"longitude\":")) { // Verifica si el JSON tiene coordenadas válidas (Checks if JSON has valid coordinates)
-            return null; // Devuelve null si no se pudo ubicar la ciudad (Returns null if the city could not be located)
+        if (jsonGeo == null || !jsonGeo.contains("\"latitude\":") || !jsonGeo.contains("\"longitude\":")) { // Verifica si se encontraron coordenadas válidas (Checks if valid coordinates were found)
+            return null; // Devuelve null si la ciudad no existe o falló la petición (Returns null if city was not found or request failed)
         } // Cierra la validación de coordenadas (Closes coordinate validation)
 
         double latitud = extraerNumeroDespuesDe(jsonGeo, "\"latitude\":"); // Extrae la latitud numérica (Extracts numeric latitude)
@@ -21,46 +21,37 @@ public class ClienteOpenMeteo { // Clase encargada de consultar Open-Meteo y con
         String pais = extraerTextoDespuesDe(jsonGeo, "\"country\":"); // Extrae el nombre del país (Extracts country name)
         String zonaHoraria = extraerTextoDespuesDe(jsonGeo, "\"timezone\":"); // Extrae la zona horaria (Extracts time zone)
 
-        String urlClima = construirUrlClima(latitud, longitud); // Construye la URL del pronóstico con las coordenadas (Builds forecast URL with coordinates)
-        String respuestaJson = obtenerDatosApi(urlClima); // Descarga el JSON del clima actual (Downloads current weather JSON)
+        String urlClima = construirUrlClima(latitud, longitud); // Arma la URL del clima usando las coordenadas (Builds weather URL using coordinates)
+        String respuestaJson = obtenerDatosApi(urlClima); // Descarga el JSON con los datos climáticos actuales (Downloads JSON with current weather data)
 
-        if (respuestaJson == null) { // Revisa si falló la consulta del clima (Checks if weather query failed)
-            return null; // Devuelve null si no se obtuvieron datos del clima (Returns null if weather data was not obtained)
+        if (respuestaJson == null) { // Comprueba si la descarga del clima falló (Checks if weather download failed)
+            return null; // Devuelve null si no hay respuesta del clima (Returns null if there is no weather response)
         } // Cierra la comprobación de respuestaJson (Closes respuestaJson check)
 
         int inicioBloqueActual = respuestaJson.indexOf("\"current\":"); // Busca dónde empieza el bloque "current" en el JSON (Finds where the "current" block starts in JSON)
         String jsonActual = (inicioBloqueActual != -1) ? respuestaJson.substring(inicioBloqueActual) : respuestaJson; // Recorta el JSON desde "current": para evitar otros bloques (Slices JSON from "current": to avoid other blocks)
 
         double temperatura = extraerNumeroDespuesDe(jsonActual, "\"temperature_2m\":"); // Extrae la temperatura actual en °C (Extracts current temperature in °C)
+        double sensacionTermica = extraerNumeroDespuesDe(jsonActual, "\"apparent_temperature\":"); // Extrae la sensación térmica actual en °C (Extracts current apparent temperature in °C)
+        double humedadRelativa = extraerNumeroDespuesDe(jsonActual, "\"relative_humidity_2m\":"); // Extrae la humedad relativa actual en % (Extracts current relative humidity in %)
         double viento = extraerNumeroDespuesDe(jsonActual, "\"wind_speed_10m\":"); // Extrae la velocidad del viento actual en km/h (Extracts current wind speed in km/h)
-        String pais = extraerTextoDespuesDe(jsonGeo, "\"country\":");
-        String zonaHoraria = extraerTextoDespuesDe(jsonGeo, "\"timezone\":");
 
-        String urlClima = construirUrlClima(latitud, longitud);
-        String respuestaJson = obtenerDatosApi(urlClima);
-
-        if (respuestaJson == null) {
-            return null;
-        }
-
-        int inicioBloqueActual = respuestaJson.indexOf("\"current\":");
-
-        return new DatosClima(ciudad, pais, zonaHoraria, latitud, longitud, temperatura, viento); // Crea y devuelve el objeto DatosClima completo (Creates and returns the complete DatosClima object)
+        return new DatosClima(ciudad, pais, zonaHoraria, latitud, longitud, temperatura, sensacionTermica, humedadRelativa, viento); // Construye y devuelve el objeto DatosClima completo (Builds and returns the complete DatosClima object)
     } // Cierra consultarClimaPorCiudad (Closes consultarClimaPorCiudad)
 
-    public String construirUrlGeocoding(String ciudad) { // Construye la URL para buscar coordenadas, país y zona horaria (Builds URL to search coordinates, country, and time zone)
+    public String construirUrlGeocoding(String ciudad) { // Construye la URL para buscar información geográfica por nombre de ciudad (Builds URL to search geographic info by city name)
         String ciudadCodificada = URLEncoder.encode(ciudad, StandardCharsets.UTF_8); // Codifica espacios o caracteres especiales para la URL (Encodes spaces or special characters for the URL)
         return "https://geocoding-api.open-meteo.com/v1/search?name=" // URL base de geocodificación de Open-Meteo (Base geocoding URL of Open-Meteo)
-                + ciudadCodificada // Añade la ciudad codificada (Appends encoded city)
+                + ciudadCodificada // Agrega la ciudad codificada (Appends encoded city)
                 + "&count=1&language=es&format=json"; // Pide 1 resultado en español y formato JSON (Requests 1 result in Spanish and JSON format)
     } // Cierra construirUrlGeocoding (Closes construirUrlGeocoding)
 
-    public String construirUrlClima(double latitud, double longitud) { // Construye la URL del clima usando latitud y longitud (Builds weather URL using latitude and longitude)
+    public String construirUrlClima(double latitud, double longitud) { // Construye la URL de pronóstico con las variables meteorológicas actuales (Builds forecast URL with current weather variables)
         return "https://api.open-meteo.com/v1/forecast?latitude=" // URL base del pronóstico de Open-Meteo (Base forecast URL of Open-Meteo)
-                + latitud // Añade la latitud en formato numérico (Appends numeric latitude)
-                + "&longitude=" // Añade el parámetro longitude (Appends longitude parameter)
-                + longitud // Añade la longitud en formato numérico (Appends numeric longitude)
-                + "&current=temperature_2m,wind_speed_10m"; // Pide temperatura y viento actuales (Requests current temperature and wind speed)
+                + latitud // Agrega la latitud en formato numérico (Appends numeric latitude)
+                + "&longitude=" // Agrega el parámetro longitude (Appends longitude parameter)
+                + longitud // Agrega la longitud en formato numérico (Appends numeric longitude)
+                + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m"; // Pide temperatura, sensación térmica, humedad y viento actuales (Requests current temperature, apparent temperature, humidity, and wind)
     } // Cierra construirUrlClima (Closes construirUrlClima)
 
     public String obtenerDatosApi(String url) { // Envía una petición HTTP GET y devuelve el cuerpo de respuesta (Sends an HTTP GET request and returns the response body)
