@@ -24,7 +24,7 @@ public class GeoClimaApp { // Clase principal que coordina la consola, ClienteOp
             DatosClima datos = clienteApi.consultarClimaPorCiudad(ciudad); // Consulta ubicación y clima y recibe un objeto DatosClima (Queries location and weather and receives a DatosClima object)
 
             if (datos != null) { // Verifica si se obtuvo un objeto DatosClima válido (Checks if a valid DatosClima object was obtained)
-                imprimirReporte(datos); // Muestra el reporte en consola usando el objeto datos (Prints report to console using datos object)
+                System.out.println(datos); // Llama automáticamente a datos.toString() para imprimir el reporte (Automatically calls datos.toString() to print the report)
                 historial.guardarConsulta(datos); // Guarda el objeto datos en historial_clima.txt (Saves datos object into historial_clima.txt)
             } else { // Si no se encontraron datos o falló la consulta (If no data was found or query failed)
                 System.out.println("No se pudo obtener el clima para la ciudad: " + ciudad); // Muestra un mensaje claro de error (Prints a clear error message)
@@ -33,16 +33,4 @@ public class GeoClimaApp { // Clase principal que coordina la consola, ClienteOp
 
         teclado.close(); // Cierra el Scanner al terminar el programa (Closes Scanner when program finishes)
     } // Cierra el método main (Closes main method)
-
-    public static void imprimirReporte(DatosClima datos) { // Imprime en consola todos los datos actuales del objeto DatosClima (Prints all current fields of DatosClima object to console)
-        System.out.println("=== REPORTE GEO-CLIMA ==="); // Muestra título del reporte (Prints report title)
-        System.out.println("Ciudad: " + datos.getCiudad()); // Muestra la ciudad (Prints city)
-        System.out.println("País: " + datos.getPais()); // Muestra el país (Prints country)
-        System.out.println("Zona horaria: " + datos.getZonaHoraria()); // Muestra la zona horaria (Prints time zone)
-        System.out.println("Coordenadas: " + datos.getLatitud() + ", " + datos.getLongitud()); // Muestra latitud y longitud (Prints latitude and longitude)
-        System.out.println("Temperatura actual: " + datos.getTemperatura() + " °C"); // Muestra temperatura actual en °C (Prints current temperature in °C)
-        System.out.println("Sensación térmica: " + datos.getSensacionTermica() + " °C"); // Muestra sensación térmica actual en °C (Prints current feels-like temperature in °C)
-        System.out.println("Humedad relativa: " + datos.getHumedadRelativa() + " %"); // Muestra humedad relativa actual en % (Prints current relative humidity in %)
-        System.out.println("Viento actual: " + datos.getViento() + " km/h"); // Muestra velocidad del viento en km/h (Prints current wind speed in km/h)
-    } // Cierra imprimirReporte (Closes imprimirReporte)
 } // Cierra la clase GeoClimaApp (Closes GeoClimaApp class)
